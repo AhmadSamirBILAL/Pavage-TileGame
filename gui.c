@@ -4,19 +4,19 @@
 #include <stdio.h>
 #include <string.h>
 
-// Définitions de couleurs
+// Color palette definitions
 const SDL_Color COLOR_BG = {15, 23, 42, 255};          // Slate 900
 const SDL_Color COLOR_PANEL_BG = {30, 41, 59, 255};    // Slate 800
 const SDL_Color COLOR_CELL_EMPTY = {51, 65, 85, 255};   // Slate 700
 const SDL_Color COLOR_BORDER = {71, 85, 105, 255};      // Slate 600
-const SDL_Color COLOR_P1 = {6, 182, 212, 255};          // Cyan 500 (Joueur 1)
-const SDL_Color COLOR_P2 = {217, 70, 239, 255};        // Magenta 500 (Joueur 2)
+const SDL_Color COLOR_P1 = {6, 182, 212, 255};          // Cyan 500 (Player 1)
+const SDL_Color COLOR_P2 = {217, 70, 239, 255};        // Magenta 500 (Player 2)
 const SDL_Color COLOR_ZERO = {234, 179, 8, 255};        // Yellow 500
 const SDL_Color COLOR_TEXT = {248, 250, 252, 255};      // Slate 50
 const SDL_Color COLOR_TEXT_MUTED = {148, 163, 184, 255};// Slate 400
 const SDL_Color COLOR_HIGHLIGHT = {250, 204, 21, 255};  // Yellow 400
-const SDL_Color COLOR_VALID = {34, 197, 94, 128};       // Green 500 Translucide (alpha 128)
-const SDL_Color COLOR_INVALID = {239, 68, 68, 128};     // Red 500 Translucide (alpha 128)
+const SDL_Color COLOR_VALID = {34, 197, 94, 128};       // Green 500 Translucent (alpha 128)
+const SDL_Color COLOR_INVALID = {239, 68, 68, 128};     // Red 500 Translucent (alpha 128)
 
 void draw_char(SDL_Renderer *renderer, char c, int x, int y, int scale, SDL_Color color) {
     if (c < 32 || c > 127) {
@@ -25,7 +25,7 @@ void draw_char(SDL_Renderer *renderer, char c, int x, int y, int scale, SDL_Colo
 
     SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
 
-    // Dessine le caractère colonne par colonne
+    // Render character column by column
     for (int col = 0; col < 5; col++) {
         unsigned char b = font_5x7[(unsigned char)c][col];
         for (int row = 0; row < 7; row++) {
@@ -48,17 +48,16 @@ void draw_string(SDL_Renderer *renderer, const char *str, int x, int y, int scal
     for (int i = 0; str[i] != '\0'; i++) {
         if (str[i] == '\n') {
             cur_x = x;
-            cur_y += 8 * scale; // 7 pixels de haut + 1 pixel d'espacement
+            cur_y += 8 * scale; // 7 pixels high + 1 pixel spacing
         } else {
             draw_char(renderer, str[i], cur_x, cur_y, scale, color);
-            cur_x += 6 * scale; // 5 pixels de large + 1 pixel d'espacement
+            cur_x += 6 * scale; // 5 pixels wide + 1 pixel spacing
         }
     }
 }
 
 void draw_string_centered(SDL_Renderer *renderer, const char *str, int cx, int cy, int scale, SDL_Color color) {
     int len = 0;
-    // Trouve la longueur de la première ligne
     while (str[len] != '\0' && str[len] != '\n') {
         len++;
     }
@@ -68,21 +67,21 @@ void draw_string_centered(SDL_Renderer *renderer, const char *str, int cx, int c
 }
 
 void draw_button(SDL_Renderer *renderer, Button *btn, int mx, int my) {
-    // Détection du survol
+    // Hover detection
     btn->is_hovered = (mx >= btn->x && mx < btn->x + btn->w && my >= btn->y && my < btn->y + btn->h);
     
     SDL_Color bg = btn->is_hovered ? btn->hover_color : btn->bg_color;
     
-    // Rendu du fond
+    // Renders button background
     SDL_SetRenderDrawColor(renderer, bg.r, bg.g, bg.b, bg.a);
     SDL_Rect rect = {btn->x, btn->y, btn->w, btn->h};
     SDL_RenderFillRect(renderer, &rect);
 
-    // Rendu de la bordure
+    // Renders button border
     SDL_SetRenderDrawColor(renderer, COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, COLOR_BORDER.a);
     SDL_RenderDrawRect(renderer, &rect);
 
-    // Rendu du texte centré (échelle 2 pour les boutons standard)
+    // Renders centered label text (scale 2 for buttons)
     draw_string_centered(renderer, btn->label, btn->x + btn->w / 2, btn->y + btn->h / 2, 2, btn->text_color);
 }
 
@@ -91,7 +90,7 @@ int is_button_clicked(const Button *btn, int mx, int my) {
 }
 
 void draw_grid(SDL_Renderer *renderer, const GameState *state, int grid_x, int grid_y, int cell_size) {
-    // 1. Dessiner les indices des colonnes en haut
+    // 1. Draw column headers at the top
     for (int c = 0; c < state->cols; c++) {
         char idx_str[4];
         sprintf(idx_str, "%d", c);
@@ -100,7 +99,7 @@ void draw_grid(SDL_Renderer *renderer, const GameState *state, int grid_x, int g
                              grid_y - 15, 1, COLOR_TEXT_MUTED);
     }
 
-    // 2. Dessiner les indices des lignes à gauche
+    // 2. Draw row headers on the left
     for (int r = 0; r < state->rows; r++) {
         char idx_str[4];
         sprintf(idx_str, "%d", r);
@@ -109,7 +108,7 @@ void draw_grid(SDL_Renderer *renderer, const GameState *state, int grid_x, int g
                              grid_y + r * cell_size + cell_size / 2, 1, COLOR_TEXT_MUTED);
     }
 
-    // 3. Dessiner les cellules de la grille
+    // 3. Draw grid cells
     for (int r = 0; r < state->rows; r++) {
         for (int c = 0; c < state->cols; c++) {
             int cx = grid_x + c * cell_size;
@@ -119,21 +118,19 @@ void draw_grid(SDL_Renderer *renderer, const GameState *state, int grid_x, int g
             Cell cell = state->grid[r][c];
 
             if (cell.type == CELL_CHAR) {
-                // Déterminer la couleur du joueur propriétaire du caractère
                 SDL_Color player_color = (cell.letter == 'A' || cell.letter == 'B') ? COLOR_P1 : COLOR_P2;
-                // Dessine un fond plein coloré pour le caractère
-                SDL_SetRenderDrawColor(renderer, player_color.r, player_color.g, player_color.b, 80); // Translucide soft
+                
+                // Color cell background slightly based on player
+                SDL_SetRenderDrawColor(renderer, player_color.r, player_color.g, player_color.b, 80);
                 SDL_RenderFillRect(renderer, &cell_rect);
 
-                // Bordure de la cellule
                 SDL_SetRenderDrawColor(renderer, COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, COLOR_BORDER.a);
                 SDL_RenderDrawRect(renderer, &cell_rect);
 
-                // Lettre du joueur en gras blanc
+                // Draw uppercase character letter
                 char str[2] = {cell.letter, '\0'};
                 draw_string_centered(renderer, str, cx + cell_size / 2, cy + cell_size / 2, cell_size / 15 + 1, COLOR_TEXT);
             } else {
-                // Fond vide ou numéro
                 SDL_SetRenderDrawColor(renderer, COLOR_CELL_EMPTY.r, COLOR_CELL_EMPTY.g, COLOR_CELL_EMPTY.b, COLOR_CELL_EMPTY.a);
                 SDL_RenderFillRect(renderer, &cell_rect);
 
@@ -161,7 +158,7 @@ void draw_grid(SDL_Renderer *renderer, const GameState *state, int grid_x, int g
 
 void draw_player_tiles(SDL_Renderer *renderer, const GameState *state, int start_x, int start_y, int cell_size, int selected_idx) {
     const Tile *tiles = (state->player_turn == 1) ? state->player1_tiles : state->player2_tiles;
-    int spacing = 15;
+    int spacing = 10;
     int panel_w = 3 * cell_size + 16;
     int panel_h = 3 * cell_size + 16;
 
@@ -169,7 +166,7 @@ void draw_player_tiles(SDL_Renderer *renderer, const GameState *state, int start
         int tx = start_x;
         int ty = start_y + t * (panel_h + spacing);
 
-        // Dessiner le cadre de sélection si cette tuile est sélectionnée
+        // Highlight border around selected active tile
         if (t == selected_idx) {
             SDL_Rect highlight_rect = {tx - 4, ty - 4, panel_w + 8, panel_h + 8};
             SDL_SetRenderDrawColor(renderer, COLOR_HIGHLIGHT.r, COLOR_HIGHLIGHT.g, COLOR_HIGHLIGHT.b, COLOR_HIGHLIGHT.a);
@@ -179,12 +176,12 @@ void draw_player_tiles(SDL_Renderer *renderer, const GameState *state, int start
             SDL_RenderDrawRect(renderer, &highlight_rect2);
         }
 
-        // Dessiner l'en-tête de la tuile
+        // Active Tile Header Label
         char label_str[16];
-        sprintf(label_str, "Tuile %d", t + 1);
-        draw_string(renderer, label_str, tx, ty - 12, 1, (t == selected_idx) ? COLOR_HIGHLIGHT : COLOR_TEXT_MUTED);
+        sprintf(label_str, "Tile %d", t + 1);
+        draw_string(renderer, label_str, tx, ty - 11, 1, (t == selected_idx) ? COLOR_HIGHLIGHT : COLOR_TEXT_MUTED);
 
-        // Dessiner la mini-tuile 3x3
+        // Active Tile grid cells (3x3)
         for (int tr = 0; tr < 3; tr++) {
             for (int tc = 0; tc < 3; tc++) {
                 int cx = tx + tc * cell_size;
@@ -193,15 +190,12 @@ void draw_player_tiles(SDL_Renderer *renderer, const GameState *state, int start
 
                 Cell cell = tiles[t].pattern[tr][tc];
 
-                // Fond
                 SDL_SetRenderDrawColor(renderer, COLOR_PANEL_BG.r, COLOR_PANEL_BG.g, COLOR_PANEL_BG.b, COLOR_PANEL_BG.a);
                 SDL_RenderFillRect(renderer, &cell_rect);
 
-                // Bordure
                 SDL_SetRenderDrawColor(renderer, COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, COLOR_BORDER.a);
                 SDL_RenderDrawRect(renderer, &cell_rect);
 
-                // Contenu
                 if (cell.type == CELL_CHAR) {
                     SDL_Color p_color = (state->player_turn == 1) ? COLOR_P1 : COLOR_P2;
                     char str[2] = {cell.letter, '\0'};
@@ -212,7 +206,7 @@ void draw_player_tiles(SDL_Renderer *renderer, const GameState *state, int start
                     sprintf(val_str, "%d", cell.value);
                     draw_string_centered(renderer, val_str, cx + cell_size / 2, cy + cell_size / 2, cell_size / 20 + 1, num_color);
                 } else {
-                    // CELL_EMPTY : petit point gris au centre
+                    // Small gray dot inside empty tile cells
                     SDL_SetRenderDrawColor(renderer, COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, 60);
                     SDL_Rect dot = {cx + cell_size / 2 - 1, cy + cell_size / 2 - 1, 2, 2};
                     SDL_RenderFillRect(renderer, &dot);
@@ -232,11 +226,9 @@ void draw_placement_preview(SDL_Renderer *renderer, const GameState *state, Tile
     int valid = is_valid_placement(state, tile, start_row, start_col, state->player_turn);
     SDL_Color overlay_color = valid ? COLOR_VALID : COLOR_INVALID;
 
-    // Activer le mode de transparence pour dessiner la surbrillance
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer, overlay_color.r, overlay_color.g, overlay_color.b, overlay_color.a);
 
-    // Dessine le masque vert/rouge sur la grille
     for (int tr = 0; tr < 3; tr++) {
         for (int tc = 0; tc < 3; tc++) {
             if (tile.pattern[tr][tc].type == CELL_EMPTY) {
@@ -246,7 +238,6 @@ void draw_placement_preview(SDL_Renderer *renderer, const GameState *state, Tile
             int gr = start_row + tr;
             int gc = start_col + tc;
 
-            // La prévisualisation s'affiche uniquement sur les cases internes de la grille
             if (gr >= 0 && gr < state->rows && gc >= 0 && gc < state->cols) {
                 int cx = grid_x + gc * cell_size;
                 int cy = grid_y + gr * cell_size;
@@ -256,40 +247,244 @@ void draw_placement_preview(SDL_Renderer *renderer, const GameState *state, Tile
         }
     }
 
-    // Réinitialiser le mode de rendu par défaut
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 }
 
 void draw_rules_screen(SDL_Renderer *renderer, Button *back_btn, int mx, int my) {
-    // Effacer l'écran
     SDL_SetRenderDrawColor(renderer, COLOR_BG.r, COLOR_BG.g, COLOR_BG.b, COLOR_BG.a);
     SDL_RenderClear(renderer);
 
-    // Titre
-    draw_string_centered(renderer, "REGLES DU JEU DE PAVAGE", 480, 50, 3, COLOR_HIGHLIGHT);
+    // 1. Header Title
+    draw_string_centered(renderer, "HOW TO PLAY PAVAGE", 480, 35, 3, COLOR_HIGHLIGHT);
 
-    // Texte des règles
-    const char *rules_text = 
-        "- Le but du jeu est de recouvrir le plateau 2D en y plaquant vos tuiles 3x3.\n\n"
-        "- Chaque tuile contient des lettres (ex: A, X) et des chiffres.\n\n"
-        "- En mode FACILE : les tuiles ont 1 lettre et 1 a 3 chiffres.\n"
-        "- En mode DIFFICILE : les tuiles ont 2 lettres et 2 a 4 chiffres.\n\n"
-        "- CONTRAINTES DE PLACEMENT :\n"
-        "  * Le premier coup de chaque joueur est libre (limites de la grille).\n"
-        "  * Les coups suivants obligent a poser les lettres de la tuile sur des\n"
-        "    cases de la grille contenant deja des numeros.\n"
-        "  * Les lettres remplacent les numeros.\n"
-        "  * Les chiffres de la tuile s'additionnent aux chiffres du plateau.\n\n"
-        "- MODE DE JEU DUEL (2 Joueurs) :\n"
-        "  * Le Joueur 1 a des chiffres positifs (+1 a +3) et les lettres A/B.\n"
-        "  * Le Joueur 2 a des chiffres negatifs (-1 a -3) et les lettres X/Y.\n"
-        "  * Si la somme d'une cellule devient EXACTEMENT 0, aucun joueur ne peut plus\n"
-        "    y poser de lettre.\n"
-        "  * Si un joueur est bloque, l'autre continue. Le vainqueur est celui qui\n"
-        "    possede le plus grand nombre de ses lettres sur le plateau a la fin.";
+    // 2. Section 1: Tile Types (Left Column)
+    draw_string(renderer, "1. TILE TYPES", 80, 95, 2, COLOR_P1);
+    draw_string(renderer, 
+        "Tiles are 3x3 grids of characters and numbers.\n"
+        "- Easy Mode: 1 letter, 1-3 numbers.\n"
+        "- Hard Mode: 2 letters, 2-4 numbers.", 
+        80, 120, 1, COLOR_TEXT);
 
-    draw_string(renderer, rules_text, 100, 120, 2, COLOR_TEXT);
+    // Mini 3x3 diagrams for Easy/Hard Tiles
+    int scale = 12;
+    // Easy Tile (P1)
+    int ex = 80, ey = 175;
+    SDL_Rect easy_border = {ex, ey, 3 * scale, 3 * scale};
+    SDL_SetRenderDrawColor(renderer, COLOR_PANEL_BG.r, COLOR_PANEL_BG.g, COLOR_PANEL_BG.b, 255);
+    SDL_RenderFillRect(renderer, &easy_border);
+    SDL_SetRenderDrawColor(renderer, COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, 255);
+    SDL_RenderDrawRect(renderer, &easy_border);
+    SDL_RenderDrawLine(renderer, ex + scale, ey, ex + scale, ey + 3 * scale);
+    SDL_RenderDrawLine(renderer, ex + 2 * scale, ey, ex + 2 * scale, ey + 3 * scale);
+    SDL_RenderDrawLine(renderer, ex, ey + scale, ex + 3 * scale, ey + scale);
+    SDL_RenderDrawLine(renderer, ex, ey + 2 * scale, ex + 3 * scale, ey + 2 * scale);
+    draw_char(renderer, 'A', ex + scale + 3, ey + scale + 2, 1, COLOR_P1); // char A
+    draw_char(renderer, '2', ex + 2 * scale + 3, ey + 2, 1, COLOR_P1);    // number 2
+    draw_string(renderer, "Easy Tile (P1)", ex, ey + 3 * scale + 8, 1, COLOR_TEXT_MUTED);
 
-    // Dessiner le bouton de retour
+    // Hard Tile (P2)
+    int hx = 200, hy = 175;
+    SDL_Rect hard_border = {hx, hy, 3 * scale, 3 * scale};
+    SDL_SetRenderDrawColor(renderer, COLOR_PANEL_BG.r, COLOR_PANEL_BG.g, COLOR_PANEL_BG.b, 255);
+    SDL_RenderFillRect(renderer, &hard_border);
+    SDL_SetRenderDrawColor(renderer, COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, 255);
+    SDL_RenderDrawRect(renderer, &hard_border);
+    SDL_RenderDrawLine(renderer, hx + scale, hy, hx + scale, hy + 3 * scale);
+    SDL_RenderDrawLine(renderer, hx + 2 * scale, hy, hx + 2 * scale, hy + 3 * scale);
+    SDL_RenderDrawLine(renderer, hx, hy + scale, hx + 3 * scale, hy + scale);
+    SDL_RenderDrawLine(renderer, hx, hy + 2 * scale, hx + 3 * scale, hy + 2 * scale);
+    draw_char(renderer, 'X', hx + 3, hy + scale + 2, 1, COLOR_P2);        // char X
+    draw_char(renderer, 'Y', hx + 2 * scale + 3, hy + scale + 2, 1, COLOR_P2); // char Y
+    draw_char(renderer, '3', hx + scale + 3, hy + 2, 1, COLOR_P2);        // number -3
+    draw_string(renderer, "Hard Tile (P2)", hx, hy + 3 * scale + 8, 1, COLOR_TEXT_MUTED);
+
+    // 3. Section 2: Placement Rules (Right Column)
+    draw_string(renderer, "2. PLACEMENT RULES", 480, 95, 2, COLOR_P1);
+    draw_string(renderer, 
+        "- First Turn: Placed freely inside limits.\n"
+        "- Next Turns: Letters must land on numbers.\n"
+        "- Letters replace numbers. Tile numbers add up.", 
+        480, 120, 1, COLOR_TEXT);
+
+    // Placement Diagram
+    int px1 = 480, py1 = 175, psize = 28;
+    // Valid landing cell (OK)
+    SDL_Rect cell_ok1 = {px1, py1, psize, psize};
+    SDL_SetRenderDrawColor(renderer, COLOR_CELL_EMPTY.r, COLOR_CELL_EMPTY.g, COLOR_CELL_EMPTY.b, 255);
+    SDL_RenderFillRect(renderer, &cell_ok1);
+    SDL_SetRenderDrawColor(renderer, COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, 255);
+    SDL_RenderDrawRect(renderer, &cell_ok1);
+    draw_string_centered(renderer, "3", px1 + psize/2, py1 + psize/2, 2, COLOR_P1);
+
+    SDL_Rect cell_ok2 = {px1 + 50, py1, psize, psize};
+    SDL_SetRenderDrawColor(renderer, COLOR_P1.r, COLOR_P1.g, COLOR_P1.b, 80);
+    SDL_RenderFillRect(renderer, &cell_ok2);
+    SDL_SetRenderDrawColor(renderer, COLOR_P1.r, COLOR_P1.g, COLOR_P1.b, 255);
+    SDL_RenderDrawRect(renderer, &cell_ok2);
+    draw_string_centered(renderer, "A", px1 + 50 + psize/2, py1 + psize/2, 2, COLOR_TEXT);
+
+    // Draw Arrow for replacement
+    SDL_SetRenderDrawColor(renderer, COLOR_VALID.r, COLOR_VALID.g, COLOR_VALID.b, 255);
+    SDL_RenderDrawLine(renderer, px1 + psize + 4, py1 + psize/2, px1 + 50 - 4, py1 + psize/2);
+    SDL_RenderDrawLine(renderer, px1 + 50 - 8, py1 + psize/2 - 4, px1 + 50 - 4, py1 + psize/2);
+    SDL_RenderDrawLine(renderer, px1 + 50 - 8, py1 + psize/2 + 4, px1 + 50 - 4, py1 + psize/2);
+    draw_string(renderer, "Letter on number -> OK", px1, py1 + psize + 6, 1, COLOR_VALID);
+
+    // Invalid landing cell (NO)
+    int px2 = 720, py2 = 175;
+    SDL_Rect cell_no1 = {px2, py2, psize, psize};
+    SDL_SetRenderDrawColor(renderer, COLOR_P1.r, COLOR_P1.g, COLOR_P1.b, 80);
+    SDL_RenderFillRect(renderer, &cell_no1);
+    SDL_SetRenderDrawColor(renderer, COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, 255);
+    SDL_RenderDrawRect(renderer, &cell_no1);
+    draw_string_centered(renderer, "A", px2 + psize/2, py2 + psize/2, 2, COLOR_TEXT);
+
+    SDL_SetRenderDrawColor(renderer, COLOR_INVALID.r, COLOR_INVALID.g, COLOR_INVALID.b, 255);
+    SDL_RenderDrawLine(renderer, px2 + psize + 4, py2 + psize/2, px2 + 50 - 4, py2 + psize/2);
+    SDL_RenderDrawLine(renderer, px2 + psize + 4, py2 + psize/2 - 4, px2 + psize + 4, py2 + psize/2 + 4);
+    SDL_RenderDrawLine(renderer, px2 + 48, py2 + 4, px2 + 48 + psize - 8, py2 + psize - 4);
+    SDL_RenderDrawLine(renderer, px2 + 48, py2 + psize - 4, px2 + 48 + psize - 8, py2 + 4);
+    draw_string(renderer, "Letter on letter -> NO", px2, py2 + psize + 6, 1, COLOR_INVALID);
+
+    // 4. Section 3: Duel Mode & Blocked Cells (Bottom Section)
+    draw_string(renderer, "3. DUEL MODE & BLOCKED CELLS (2P Mode)", 80, 335, 2, COLOR_P1);
+    draw_string(renderer, 
+        "Player 1 has positive numbers (+1 to +3), Player 2 has negative numbers (-1 to -3).\n"
+        "If a cell value sums up to EXACTLY 0, it becomes blocked.\n"
+        "BLOCKED cells are neutralized: no player can place a character on them.", 
+        80, 360, 1, COLOR_TEXT);
+
+    // Math summation diagram
+    int mx1 = 120, my1 = 415, msize = 35;
+    // Cyan +2
+    SDL_Rect rect_p1 = {mx1, my1, msize, msize};
+    SDL_SetRenderDrawColor(renderer, COLOR_P1.r, COLOR_P1.g, COLOR_P1.b, 255);
+    SDL_RenderFillRect(renderer, &rect_p1);
+    draw_string_centered(renderer, "+2", mx1 + msize/2, my1 + msize/2, 1, COLOR_TEXT);
+    
+    // Plus
+    draw_string(renderer, "+", mx1 + msize + 15, my1 + 10, 2, COLOR_TEXT);
+    
+    // Magenta -2
+    int mx2 = mx1 + msize + 40;
+    SDL_Rect rect_p2 = {mx2, my1, msize, msize};
+    SDL_SetRenderDrawColor(renderer, COLOR_P2.r, COLOR_P2.g, COLOR_P2.b, 255);
+    SDL_RenderFillRect(renderer, &rect_p2);
+    draw_string_centered(renderer, "-2", mx2 + msize/2, my1 + msize/2, 1, COLOR_TEXT);
+
+    // Equals
+    draw_string(renderer, "=", mx2 + msize + 15, my1 + 10, 2, COLOR_TEXT);
+
+    // Yellow 0
+    int mx3 = mx2 + msize + 40;
+    SDL_Rect rect_zero = {mx3, my1, msize, msize};
+    SDL_SetRenderDrawColor(renderer, COLOR_ZERO.r, COLOR_ZERO.g, COLOR_ZERO.b, 255);
+    SDL_RenderFillRect(renderer, &rect_zero);
+    draw_string_centered(renderer, "0", mx3 + msize/2, my1 + msize/2, 1, COLOR_BG);
+
+    // Draw thick red cross over the zero box
+    SDL_SetRenderDrawColor(renderer, COLOR_INVALID.r, COLOR_INVALID.g, COLOR_INVALID.b, 255);
+    SDL_RenderDrawLine(renderer, mx3 - 4, my1 - 4, mx3 + msize + 4, my1 + msize + 4);
+    SDL_RenderDrawLine(renderer, mx3 - 4, my1 + msize + 4, mx3 + msize + 4, my1 - 4);
+    SDL_RenderDrawLine(renderer, mx3 - 3, my1 - 4, mx3 + msize + 5, my1 + msize + 4);
+    SDL_RenderDrawLine(renderer, mx3 - 4, my1 + msize + 3, mx3 + msize + 4, my1 - 5);
+
+    // Text next to blocked cell
+    draw_string(renderer, "<- Cell blocked!\n   No characters allowed.", mx3 + msize + 15, my1 + 5, 1, COLOR_ZERO);
+
+    // Draw back button
     draw_button(renderer, back_btn, mx, my);
+}
+
+void draw_slot_selection_screen(SDL_Renderer *renderer, const char *title, Button *slots, Button *back_btn, int mx, int my) {
+    SDL_SetRenderDrawColor(renderer, COLOR_BG.r, COLOR_BG.g, COLOR_BG.b, COLOR_BG.a);
+    SDL_RenderClear(renderer);
+
+    // Centered slot selection title
+    draw_string_centered(renderer, title, 480, 100, 3, COLOR_HIGHLIGHT);
+    draw_string_centered(renderer, "Select a slot to proceed", 480, 140, 1, COLOR_TEXT_MUTED);
+
+    // Render the 3 slot buttons
+    for (int i = 0; i < 3; i++) {
+        draw_button(renderer, &slots[i], mx, my);
+    }
+
+    // Render back button
+    draw_button(renderer, back_btn, mx, my);
+}
+
+void draw_player_cards(SDL_Renderer *renderer, const GameState *state) {
+    // 1. Calculate active letters counts
+    int count1 = 0;
+    int count2 = 0;
+    if (state->grid != NULL) {
+        for (int r = 0; r < state->rows; r++) {
+            for (int c = 0; c < state->cols; c++) {
+                if (state->grid[r][c].type == CELL_CHAR) {
+                    char l = state->grid[r][c].letter;
+                    if (l == 'A' || l == 'B') count1++;
+                    else if (l == 'X' || l == 'Y') count2++;
+                }
+            }
+        }
+    }
+
+    if (state->mode == 2) {
+        // Player 1 Card (Cyan)
+        SDL_Rect p1_rect = {700, 20, 110, 65};
+        
+        // Glow outline if P1 is active
+        if (state->player_turn == 1) {
+            SDL_Rect glow1 = {696, 16, 118, 73};
+            SDL_Rect glow2 = {697, 17, 116, 71};
+            SDL_SetRenderDrawColor(renderer, COLOR_HIGHLIGHT.r, COLOR_HIGHLIGHT.g, COLOR_HIGHLIGHT.b, 255);
+            SDL_RenderDrawRect(renderer, &glow1);
+            SDL_RenderDrawRect(renderer, &glow2);
+        }
+        
+        SDL_SetRenderDrawColor(renderer, COLOR_PANEL_BG.r, COLOR_PANEL_BG.g, COLOR_PANEL_BG.b, 255);
+        SDL_RenderFillRect(renderer, &p1_rect);
+        SDL_SetRenderDrawColor(renderer, COLOR_P1.r, COLOR_P1.g, COLOR_P1.b, 255);
+        SDL_RenderDrawRect(renderer, &p1_rect);
+        draw_string_centered(renderer, "PLAYER 1", 755, 38, 1, COLOR_P1);
+        
+        char cell1_str[16];
+        sprintf(cell1_str, "Cells: %d", count1);
+        draw_string_centered(renderer, cell1_str, 755, 58, 1, COLOR_TEXT);
+
+        // Player 2 Card (Magenta)
+        SDL_Rect p2_rect = {830, 20, 110, 65};
+        
+        // Glow outline if P2 is active
+        if (state->player_turn == 2) {
+            SDL_Rect glow1 = {826, 16, 118, 73};
+            SDL_Rect glow2 = {827, 17, 116, 71};
+            SDL_SetRenderDrawColor(renderer, COLOR_HIGHLIGHT.r, COLOR_HIGHLIGHT.g, COLOR_HIGHLIGHT.b, 255);
+            SDL_RenderDrawRect(renderer, &glow1);
+            SDL_RenderDrawRect(renderer, &glow2);
+        }
+
+        SDL_SetRenderDrawColor(renderer, COLOR_PANEL_BG.r, COLOR_PANEL_BG.g, COLOR_PANEL_BG.b, 255);
+        SDL_RenderFillRect(renderer, &p2_rect);
+        SDL_SetRenderDrawColor(renderer, COLOR_P2.r, COLOR_P2.g, COLOR_P2.b, 255);
+        SDL_RenderDrawRect(renderer, &p2_rect);
+        draw_string_centered(renderer, "PLAYER 2", 885, 38, 1, COLOR_P2);
+
+        char cell2_str[16];
+        sprintf(cell2_str, "Cells: %d", count2);
+        draw_string_centered(renderer, cell2_str, 885, 58, 1, COLOR_TEXT);
+    } else {
+        // Solo Card
+        SDL_Rect solo_rect = {700, 20, 240, 65};
+        SDL_SetRenderDrawColor(renderer, COLOR_PANEL_BG.r, COLOR_PANEL_BG.g, COLOR_PANEL_BG.b, 255);
+        SDL_RenderFillRect(renderer, &solo_rect);
+        SDL_SetRenderDrawColor(renderer, COLOR_P1.r, COLOR_P1.g, COLOR_P1.b, 255);
+        SDL_RenderDrawRect(renderer, &solo_rect);
+
+        draw_string_centered(renderer, "SOLO PLAYER", 820, 38, 1, COLOR_P1);
+        
+        char score_str[64];
+        sprintf(score_str, "Placed: %d   Turn: %d", state->score1, state->turn + 1);
+        draw_string_centered(renderer, score_str, 820, 58, 1, COLOR_TEXT);
+    }
 }

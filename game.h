@@ -3,56 +3,54 @@
 
 #include "types.h"
 
-// Définition des différents écrans du jeu
+// Screen states for the GUI application
 typedef enum {
-    SCREEN_MENU,       // Écran d'accueil
-    SCREEN_SETUP,      // Configuration (lignes, colonnes, difficulté, mode)
-    SCREEN_GAMEPLAY,   // Partie en cours
-    SCREEN_RULES,      // Règles du jeu
-    SCREEN_GAMEOVER    // Fin de partie (gagnant, scores)
+    SCREEN_MENU,       // Main Title Menu
+    SCREEN_SETUP,      // Custom game configuration (mode, difficulty, grid size)
+    SCREEN_GAMEPLAY,   // Active game board and player tiles
+    SCREEN_RULES,      // Graphical tutorial/rules screen
+    SCREEN_GAMEOVER,   // Match results and scores
+    SCREEN_LOAD_SLOT,  // Load game slot selection (Slot 1, Slot 2, Slot 3)
+    SCREEN_SAVE_SLOT   // Save game slot selection (Slot 1, Slot 2, Slot 3)
 } ScreenState;
 
 /**
- * @brief Structure regroupant toutes les données de l'application graphique.
+ * @brief Main application state structure for the graphical C game.
  */
 typedef struct {
-    GameState state;                ///< État logique du jeu
-    ScreenState screen;             ///< Écran actuellement affiché
-    int selected_tile_idx;          ///< Index de la tuile sélectionnée (0-4) ou -1
-    int align_char_r;               ///< Ligne du caractère de la tuile à aligner (0-2)
-    int align_char_c;               ///< Colonne du caractère de la tuile à aligner (0-2)
+    GameState state;                ///< Logical game board state
+    ScreenState screen;             ///< Currently active screen state
+    int selected_tile_idx;          ///< Index of selected active tile (0-4) or -1
+    int align_char_r;               ///< Row coordinate (0-2) of the tile's character selected to align
+    int align_char_c;               ///< Column coordinate (0-2) of the tile's character selected to align
 
-    // Variables de configuration temporaires
-    int setup_mode;                 ///< 1 (Solo) ou 2 (Duel)
-    int setup_difficulty;           ///< 1 (Facile) ou 2 (Difficile)
-    int setup_rows;                 ///< Nombre de lignes choisi
-    int setup_cols;                 ///< Nombre de colonnes choisi
+    // Temporary configuration variables
+    int setup_mode;                 ///< 1 (Solo) or 2 (Duel)
+    int setup_difficulty;           ///< 1 (Easy) or 2 (Difficult)
+    int setup_rows;                 ///< Chosen grid rows
+    int setup_cols;                 ///< Chosen grid columns
 
-    // Système de notification temporaire
-    char status_message[64];        ///< Message affiché à l'écran (ex: "Partie sauvegardée !")
-    unsigned int status_message_timer; ///< Temps (ms) de disparition du message
+    // Status notification system
+    char status_message[64];        ///< Notification message text
+    unsigned int status_message_timer; ///< Time (ms) when notification disappears
     
-    int running;                    ///< Booléen (1/0) contrôlant la boucle événementielle
+    int running;                    ///< Game loop control variable (1=running, 0=exit)
 } AppState;
 
 /**
- * @brief Fonction principale lançant la GUI SDL2.
+ * @brief Main entry point to initialize SDL2, create the window/renderer, and run the event loop.
  * 
- * Initialise la SDL, crée la fenêtre, le renderer et lance la boucle de messages.
- * 
- * @return int 0 si succès, 1 si erreur d'initialisation
+ * @return int 0 if success, 1 if initialization failed
  */
 int run_game_gui();
 
 /**
- * @brief Teste si un joueur a encore des coups possibles.
- * 
- * Même signature que la version console.
+ * @brief Checks if a player has any valid placements left on the board.
  */
 int player_has_valid_moves(const GameState *state, int player);
 
 /**
- * @brief Teste si la partie est terminée.
+ * @brief Checks if the game is over.
  */
 int check_game_over(const GameState *state);
 
