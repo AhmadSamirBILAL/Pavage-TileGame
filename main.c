@@ -1,13 +1,7 @@
+#include <SDL2/SDL.h>
 #include "game.h"
-#include <stdlib.h>
-#include <time.h>
 
-int main() {
-    // Initialisation du générateur de nombres aléatoires
-    srand((unsigned int)time(NULL));
-
-    // Exécution du menu de démarrage
-    run_menu();
-
-    return 0;
+int main(int argc, char *argv[]) {
+    // Lancement de l'application graphique SDL2
+    return run_game_gui();
 }

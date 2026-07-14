@@ -3,59 +3,57 @@
 
 #include "types.h"
 
-/**
- * @brief Lance le menu principal du jeu de Pavage.
- * 
- * Affiche le choix entre démarrer une nouvelle partie, reprendre une sauvegarde
- * ou quitter le jeu.
- */
-void run_menu();
+// Définition des différents écrans du jeu
+typedef enum {
+    SCREEN_MENU,       // Écran d'accueil
+    SCREEN_SETUP,      // Configuration (lignes, colonnes, difficulté, mode)
+    SCREEN_GAMEPLAY,   // Partie en cours
+    SCREEN_RULES,      // Règles du jeu
+    SCREEN_GAMEOVER    // Fin de partie (gagnant, scores)
+} ScreenState;
 
 /**
- * @brief Configure et démarre une nouvelle partie de jeu.
- * 
- * Demande au joueur le mode de jeu (1 ou 2 joueurs), la difficulté (Facile ou Difficile)
- * et les dimensions de la grille (lignes >= 3, colonnes >= 6).
- * Génère ensuite les tuiles initiales et effectue le tirage au sort si nécessaire.
- * 
- * @param state Pointeur vers la structure GameState à initialiser
+ * @brief Structure regroupant toutes les données de l'application graphique.
  */
-void start_new_game(GameState *state);
+typedef struct {
+    GameState state;                ///< État logique du jeu
+    ScreenState screen;             ///< Écran actuellement affiché
+    int selected_tile_idx;          ///< Index de la tuile sélectionnée (0-4) ou -1
+    int align_char_r;               ///< Ligne du caractère de la tuile à aligner (0-2)
+    int align_char_c;               ///< Colonne du caractère de la tuile à aligner (0-2)
+
+    // Variables de configuration temporaires
+    int setup_mode;                 ///< 1 (Solo) ou 2 (Duel)
+    int setup_difficulty;           ///< 1 (Facile) ou 2 (Difficile)
+    int setup_rows;                 ///< Nombre de lignes choisi
+    int setup_cols;                 ///< Nombre de colonnes choisi
+
+    // Système de notification temporaire
+    char status_message[64];        ///< Message affiché à l'écran (ex: "Partie sauvegardée !")
+    unsigned int status_message_timer; ///< Temps (ms) de disparition du message
+    
+    int running;                    ///< Booléen (1/0) contrôlant la boucle événementielle
+} AppState;
 
 /**
- * @brief Charge une partie à partir du fichier de sauvegarde et lance la boucle de jeu.
+ * @brief Fonction principale lançant la GUI SDL2.
  * 
- * @param state Pointeur vers la structure GameState à charger
+ * Initialise la SDL, crée la fenêtre, le renderer et lance la boucle de messages.
+ * 
+ * @return int 0 si succès, 1 si erreur d'initialisation
  */
-void resume_saved_game(GameState *state);
+int run_game_gui();
 
 /**
- * @brief Lance la boucle de jeu principale gérant les tours des joueurs.
+ * @brief Teste si un joueur a encore des coups possibles.
  * 
- * Gère l'affichage de la grille, des tuiles, la saisie des choix d'actions (poser,
- * abandonner, sauvegarder) et contrôle la validité des coups.
- * 
- * @param state Pointeur vers l'état actuel de la partie
- */
-void play_game(GameState *state);
-
-/**
- * @brief Vérifie si la partie est terminée.
- * 
- * @param state Pointeur vers l'état du jeu
- * @return int 1 si le jeu est terminé, 0 sinon
- */
-int check_game_over(const GameState *state);
-
-/**
- * @brief Vérifie si un joueur possède encore au moins un coup valide sur la grille.
- * 
- * Utile pour savoir s'il est bloqué sans avoir besoin d'abandonner manuellement.
- * 
- * @param state Pointeur vers l'état du jeu
- * @param player Numéro du joueur à tester (1 ou 2)
- * @return int 1 si le joueur a au moins un coup possible, 0 s'il est bloqué
+ * Même signature que la version console.
  */
 int player_has_valid_moves(const GameState *state, int player);
+
+/**
+ * @brief Teste si la partie est terminée.
+ */
+int check_game_over(const GameState *state);
 
 #endif // GAME_H

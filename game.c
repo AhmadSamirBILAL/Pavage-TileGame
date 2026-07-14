@@ -2,147 +2,51 @@
 #include "tile.h"
 #include "grid.h"
 #include "save.h"
+#include "gui.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 
-/**
- * @brief Vide le tampon d'entrée standard pour éviter les boucles infinies en cas de saisie invalide.
- */
-static void clear_input_buffer() {
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF);
-}
+// Définitions de boutons statiques pour simplifier les allocations
+static Button btn_menu_new = {380, 220, 200, 45, "Nouvelle Partie", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
+static Button btn_menu_load = {380, 280, 200, 45, "Reprendre", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
+static Button btn_menu_rules = {380, 340, 200, 45, "Regles", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
+static Button btn_menu_quit = {380, 400, 200, 45, "Quitter", {51, 65, 85, 255}, {239, 68, 68, 255}, {248, 250, 252, 255}, 0};
 
-/**
- * @brief Lit un entier de manière sécurisée.
- */
-static int read_int(int *value) {
-    if (scanf("%d", value) != 1) {
-        clear_input_buffer();
-        return 0;
-    }
-    clear_input_buffer();
-    return 1;
-}
+static Button btn_setup_mode1 = {320, 180, 150, 40, "1 Joueur", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
+static Button btn_setup_mode2 = {490, 180, 150, 40, "2 Joueurs", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
+static Button btn_setup_diff1 = {320, 250, 150, 40, "Facile", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
+static Button btn_setup_diff2 = {490, 250, 150, 40, "Difficile", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
 
-/**
- * @brief Lit un caractère de manière sécurisée.
- */
-static int read_char(char *value) {
-    if (scanf(" %c", value) != 1) {
-        clear_input_buffer();
-        return 0;
-    }
-    clear_input_buffer();
-    return 1;
-}
+static Button btn_rows_minus = {430, 320, 30, 30, "-", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
+static Button btn_rows_plus = {500, 320, 30, 30, "+", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
+static Button btn_cols_minus = {430, 370, 30, 30, "-", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
+static Button btn_cols_plus = {500, 370, 30, 30, "+", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
 
-void run_menu() {
-    GameState state;
-    state.grid = NULL; // Sécurité
-    int choice;
+static Button btn_setup_start = {380, 460, 200, 50, "Demarrer !", {51, 65, 85, 255}, {34, 197, 94, 255}, {248, 250, 252, 255}, 0};
+static Button btn_setup_back = {380, 530, 200, 45, "Retour", {51, 65, 85, 255}, {239, 68, 68, 255}, {248, 250, 252, 255}, 0};
 
-    while (1) {
-        printf("\n\033[1;32m=== JEU DE PAVAGE ===\033[0m\n");
-        printf("1. Démarrer une nouvelle partie\n");
-        printf("2. Reprendre la partie sauvegardée\n");
-        printf("3. Quitter\n");
-        printf("Votre choix : ");
+static Button btn_rules_back = {380, 560, 200, 45, "Retour", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
 
-        if (!read_int(&choice)) {
-            printf("\033[1;31mChoix invalide. Veuillez entrer un nombre.\033[0m\n");
-            continue;
-        }
+static Button btn_game_save = {710, 430, 200, 40, "Sauvegarder", {51, 65, 85, 255}, {34, 197, 94, 255}, {248, 250, 252, 255}, 0};
+static Button btn_game_abandon = {710, 485, 200, 40, "Abandonner", {51, 65, 85, 255}, {239, 68, 68, 255}, {248, 250, 252, 255}, 0};
+static Button btn_game_menu = {710, 540, 200, 40, "Menu Principal", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
 
-        if (choice == 1) {
-            start_new_game(&state);
-            play_game(&state);
-            free_grid(&state);
-        } else if (choice == 2) {
-            resume_saved_game(&state);
-        } else if (choice == 3) {
-            printf("Au revoir !\n");
-            break;
-        } else {
-            printf("\033[1;31mChoix invalide. Entrez 1, 2 ou 3.\033[0m\n");
-        }
-    }
-}
+static Button btn_over_menu = {380, 450, 200, 50, "Menu Principal", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
 
-void start_new_game(GameState *state) {
-    state->grid = NULL;
-    state->player1_abandoned = 0;
-    state->player2_abandoned = 0;
-    state->player1_first_tile = 1;
-    state->player2_first_tile = 1;
-    state->turn = 0;
-    state->score1 = 0;
-    state->score2 = 0;
+// Positionnement et dimensions pour le jeu
+static const int GRID_CENTER_X = 350;
+static const int GRID_CENTER_Y = 320;
+static const int PANEL_X = 750;
+static const int PANEL_TILES_Y = 60;
+static const int TILE_CELL_SIZE = 18;
 
-    // 1. Choix du mode de jeu
-    do {
-        printf("\nChoisissez le mode de jeu :\n");
-        printf("1. Mode 1 joueur (Solo)\n");
-        printf("2. Mode 2 joueurs (Duel)\n");
-        printf("Votre choix : ");
-        if (!read_int(&state->mode) || (state->mode != 1 && state->mode != 2)) {
-            printf("\033[1;31mChoix incorrect. Veuillez saisir 1 ou 2.\033[0m\n");
-            state->mode = 0;
-        }
-    } while (state->mode == 0);
-
-    // 2. Choix de la difficulté
-    do {
-        printf("\nChoisissez le niveau de difficulté :\n");
-        printf("1. Facile (1 caractère, 1-3 chiffres)\n");
-        printf("2. Difficile (2 caractères, 2-4 chiffres)\n");
-        printf("Votre choix : ");
-        if (!read_int(&state->difficulty) || (state->difficulty != 1 && state->difficulty != 2)) {
-            printf("\033[1;31mChoix incorrect. Veuillez saisir 1 ou 2.\033[0m\n");
-            state->difficulty = 0;
-        }
-    } while (state->difficulty == 0);
-
-    // 3. Choix des dimensions de la grille
-    do {
-        printf("\nEntrez le nombre de lignes de la grille (>= 3) : ");
-        read_int(&state->rows);
-        printf("Entrez le nombre de colonnes de la grille (>= 6) : ");
-        read_int(&state->cols);
-        if (state->rows < 3 || state->cols < 6) {
-            printf("\033[1;31mDimensions invalides. Le plateau doit faire au moins 3 lignes et 6 colonnes.\033[0m\n");
-        }
-    } while (state->rows < 3 || state->cols < 6);
-
-    // Initialisation de la grille
-    initialize_grid(state);
-
-    // 4. Génération des tuiles de départ
-    for (int i = 0; i < 5; i++) {
-        state->player1_tiles[i] = generate_tile(state->difficulty, 1, state->mode);
-    }
-    if (state->mode == 2) {
-        for (int i = 0; i < 5; i++) {
-            state->player2_tiles[i] = generate_tile(state->difficulty, 2, state->mode);
-        }
-        // Tirage au sort du joueur qui commence
-        state->player_turn = (rand() % 2) + 1;
-        printf("\n\033[1;33mLe tirage au sort a désigné le Joueur %d pour commencer la partie !\033[0m\n", state->player_turn);
-    } else {
-        state->player_turn = 1;
-    }
-}
-
-void resume_saved_game(GameState *state) {
-    if (load_game(state, "savegame.csv")) {
-        printf("\n\033[1;32mPartie chargée avec succès !\033[0m\n");
-        play_game(state);
-        free_grid(state);
-    } else {
-        printf("\033[1;31mAucune partie sauvegardée trouvée sous 'savegame.csv'.\033[0m\n");
-    }
-}
+// Définitions de fonctions internes
+static void set_status_message(AppState *app, const char *msg);
+static void handle_menu_click(AppState *app, int mx, int my);
+static void handle_setup_click(AppState *app, int mx, int my);
+static void handle_gameplay_click(AppState *app, int mx, int my, int grid_x, int grid_y, int cell_size);
+static void handle_gameover_click(AppState *app, int mx, int my);
 
 int player_has_valid_moves(const GameState *state, int player) {
     if (player == 1 && state->player1_abandoned) return 0;
@@ -150,20 +54,17 @@ int player_has_valid_moves(const GameState *state, int player) {
 
     const Tile *tiles = (player == 1) ? state->player1_tiles : state->player2_tiles;
 
-    // Teste chacune des 5 tuiles
     for (int t = 0; t < 5; t++) {
         Tile tile = tiles[t];
-        // Pour chaque case de la tuile
         for (int tr = 0; tr < 3; tr++) {
             for (int tc = 0; tc < 3; tc++) {
-                // Si la cellule contient un caractère, on essaie de l'aligner avec chaque case de la grille
                 if (tile.pattern[tr][tc].type == CELL_CHAR) {
                     for (int gr = 0; gr < state->rows; gr++) {
                         for (int gc = 0; gc < state->cols; gc++) {
                             int start_row = gr - tr;
                             int start_col = gc - tc;
                             if (is_valid_placement(state, tile, start_row, start_col, player)) {
-                                return 1; // Un coup valide a été trouvé !
+                                return 1;
                             }
                         }
                     }
@@ -171,241 +72,481 @@ int player_has_valid_moves(const GameState *state, int player) {
             }
         }
     }
-    return 0; // Aucun coup possible
+    return 0;
 }
 
 int check_game_over(const GameState *state) {
     if (state->mode == 1) {
-        // En mode solo
-        if (state->player1_abandoned) {
-            return 1;
-        }
-        if (!player_has_valid_moves(state, 1)) {
-            printf("\n\033[1;31mPlus aucun coup n'est possible avec vos tuiles disponibles. La partie est bloquée.\033[0m\n");
-            return 1;
-        }
-        return 0;
+        if (state->player1_abandoned) return 1;
+        return !player_has_valid_moves(state, 1);
     } else {
-        // En mode duo
         int p1_can_play = !state->player1_abandoned && player_has_valid_moves(state, 1);
         int p2_can_play = !state->player2_abandoned && player_has_valid_moves(state, 2);
-        
-        if (!p1_can_play && !p2_can_play) {
-            printf("\n\033[1;31mLes deux joueurs sont bloqués ou ont abandonné. Fin du jeu.\033[0m\n");
-            return 1;
-        }
-        return 0;
+        return (!p1_can_play && !p2_can_play);
     }
 }
 
-void play_game(GameState *state) {
-    while (!check_game_over(state)) {
-        // Si en mode 2 joueurs, on vérifie si le joueur actif est bloqué ou a abandonné
-        if (state->mode == 2) {
-            int active_abandoned = (state->player_turn == 1) ? state->player1_abandoned : state->player2_abandoned;
-            if (active_abandoned || !player_has_valid_moves(state, state->player_turn)) {
-                printf("\n\033[1;33mLe Joueur %d est bloqué ou a abandonné. Son tour est passé !\033[0m\n", state->player_turn);
+static void set_status_message(AppState *app, const char *msg) {
+    snprintf(app->status_message, sizeof(app->status_message), "%s", msg);
+    app->status_message_timer = SDL_GetTicks() + 3000; // Affiche pendant 3 secondes
+}
+
+int run_game_gui() {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) < 0) {
+        printf("Erreur lors de l'initialisation de la SDL: %s\n", SDL_GetError());
+        return 1;
+    }
+
+    SDL_Window *window = SDL_CreateWindow(
+        "Jeu de Pavage - UTBM IF2B P2024",
+        SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED,
+        960, 640,
+        SDL_WINDOW_SHOWN
+    );
+
+    if (!window) {
+        printf("Erreur de creation de la fenetre: %s\n", SDL_GetError());
+        SDL_Quit();
+        return 1;
+    }
+
+    SDL_Renderer *renderer = SDL_CreateRenderer(
+        window, -1,
+        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
+    );
+
+    if (!renderer) {
+        printf("Erreur de creation du renderer: %s\n", SDL_GetError());
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
+
+    AppState app;
+    app.screen = SCREEN_MENU;
+    app.selected_tile_idx = -1;
+    app.align_char_r = 0;
+    app.align_char_c = 0;
+    app.setup_mode = 2; // Par défaut Duel
+    app.setup_difficulty = 1; // Facile
+    app.setup_rows = 6;
+    app.setup_cols = 8;
+    app.status_message[0] = '\0';
+    app.status_message_timer = 0;
+    app.running = 1;
+    app.state.grid = NULL;
+
+    while (app.running) {
+        SDL_Event event;
+        int mx = 0, my = 0;
+        SDL_GetMouseState(&mx, &my);
+
+        // Calcul dynamique de la taille de cellule pour la grille principale
+        int cell_size = 50;
+        if (app.state.grid != NULL) {
+            int max_w = 480 / app.state.cols;
+            int max_h = 420 / app.state.rows;
+            cell_size = (max_w < max_h) ? max_w : max_h;
+            if (cell_size < 20) cell_size = 20;
+            if (cell_size > 60) cell_size = 60;
+        }
+        int grid_x = GRID_CENTER_X - (app.state.cols * cell_size) / 2;
+        int grid_y = GRID_CENTER_Y - (app.state.rows * cell_size) / 2;
+
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_QUIT) {
+                app.running = 0;
+            } else if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
+                switch (app.screen) {
+                    case SCREEN_MENU:
+                        handle_menu_click(&app, mx, my);
+                        break;
+                    case SCREEN_SETUP:
+                        handle_setup_click(&app, mx, my);
+                        break;
+                    case SCREEN_GAMEPLAY:
+                        handle_gameplay_click(&app, mx, my, grid_x, grid_y, cell_size);
+                        break;
+                    case SCREEN_RULES:
+                        if (is_button_clicked(&btn_rules_back, mx, my)) {
+                            app.screen = SCREEN_MENU;
+                        }
+                        break;
+                    case SCREEN_GAMEOVER:
+                        handle_gameover_click(&app, mx, my);
+                        break;
+                }
+            }
+        }
+
+        // Effacer l'écran
+        SDL_SetRenderDrawColor(renderer, COLOR_BG.r, COLOR_BG.g, COLOR_BG.b, 255);
+        SDL_RenderClear(renderer);
+
+        // Rendu selon l'écran courant
+        switch (app.screen) {
+            case SCREEN_MENU:
+                draw_string_centered(renderer, "PAVAGE - LE JEU DE TUILES", 480, 100, 3, COLOR_HIGHLIGHT);
+                draw_string_centered(renderer, "Projet IF2B UTBM", 480, 140, 2, COLOR_TEXT_MUTED);
+                draw_button(renderer, &btn_menu_new, mx, my);
+                draw_button(renderer, &btn_menu_load, mx, my);
+                draw_button(renderer, &btn_menu_rules, mx, my);
+                draw_button(renderer, &btn_menu_quit, mx, my);
+                break;
+
+            case SCREEN_SETUP:
+                draw_string_centered(renderer, "CONFIGURATION DE LA PARTIE", 480, 50, 3, COLOR_HIGHLIGHT);
+
+                // Option : Mode de jeu
+                draw_string(renderer, "Mode de jeu :", 150, 190, 2, COLOR_TEXT);
+                btn_setup_mode1.bg_color = (app.setup_mode == 1) ? COLOR_P1 : COLOR_CELL_EMPTY;
+                btn_setup_mode2.bg_color = (app.setup_mode == 2) ? COLOR_P2 : COLOR_CELL_EMPTY;
+                draw_button(renderer, &btn_setup_mode1, mx, my);
+                draw_button(renderer, &btn_setup_mode2, mx, my);
+
+                // Option : Difficultée
+                draw_string(renderer, "Difficulte :", 150, 260, 2, COLOR_TEXT);
+                btn_setup_diff1.bg_color = (app.setup_difficulty == 1) ? COLOR_P1 : COLOR_CELL_EMPTY;
+                btn_setup_diff2.bg_color = (app.setup_difficulty == 2) ? COLOR_P2 : COLOR_CELL_EMPTY;
+                draw_button(renderer, &btn_setup_diff1, mx, my);
+                draw_button(renderer, &btn_setup_diff2, mx, my);
+
+                // Dimensions
+                draw_string(renderer, "Dimensions de la grille :", 150, 345, 2, COLOR_TEXT);
+
+                char rows_str[32];
+                sprintf(rows_str, "Lignes :   %2d", app.setup_rows);
+                draw_string(renderer, rows_str, 230, 325, 2, COLOR_TEXT);
+                draw_button(renderer, &btn_rows_minus, mx, my);
+                draw_button(renderer, &btn_rows_plus, mx, my);
+
+                char cols_str[32];
+                sprintf(cols_str, "Colonnes : %2d", app.setup_cols);
+                draw_string(renderer, cols_str, 230, 375, 2, COLOR_TEXT);
+                draw_button(renderer, &btn_cols_minus, mx, my);
+                draw_button(renderer, &btn_cols_plus, mx, my);
+
+                draw_button(renderer, &btn_setup_start, mx, my);
+                draw_button(renderer, &btn_setup_back, mx, my);
+                break;
+
+            case SCREEN_RULES:
+                draw_rules_screen(renderer, &btn_rules_back, mx, my);
+                break;
+
+            case SCREEN_GAMEPLAY:
+                // Fond de panneau droit
+                SDL_SetRenderDrawColor(renderer, COLOR_PANEL_BG.r, COLOR_PANEL_BG.g, COLOR_PANEL_BG.b, 255);
+                SDL_Rect panel_rect = {680, 0, 280, 640};
+                SDL_RenderFillRect(renderer, &panel_rect);
+                SDL_SetRenderDrawColor(renderer, COLOR_BORDER.r, COLOR_BORDER.g, COLOR_BORDER.b, 255);
+                SDL_RenderDrawLine(renderer, 680, 0, 680, 640);
+
+                // Texte de statistiques
+                draw_string(renderer, "STATISTIQUES", 710, 20, 2, COLOR_HIGHLIGHT);
                 
-                // On passe le tour
-                state->player_turn = (state->player_turn == 1) ? 2 : 1;
-                if (state->player_turn == 1) {
-                    state->turn++;
+                char turn_str[32];
+                sprintf(turn_str, "Tour : %d", app.state.turn + 1);
+                draw_string(renderer, turn_str, 710, 50, 2, COLOR_TEXT);
+
+                if (app.state.mode == 2) {
+                    char player_str[32];
+                    sprintf(player_str, "Joueur actif : %d", app.state.player_turn);
+                    SDL_Color active_color = (app.state.player_turn == 1) ? COLOR_P1 : COLOR_P2;
+                    draw_string(renderer, player_str, 710, 80, 2, active_color);
+                } else {
+                    char score_str[32];
+                    sprintf(score_str, "Tuiles : %d", app.state.score1);
+                    draw_string(renderer, score_str, 710, 80, 2, COLOR_P1);
                 }
-                continue;
-            }
+
+                // Grille de jeu
+                draw_grid(renderer, &app.state, grid_x, grid_y, cell_size);
+
+                // Tuiles disponibles du joueur actif dans le panneau
+                draw_player_tiles(renderer, &app.state, PANEL_X, PANEL_TILES_Y, TILE_CELL_SIZE, app.selected_tile_idx);
+
+                // Boutons de contrôle
+                draw_button(renderer, &btn_game_save, mx, my);
+                draw_button(renderer, &btn_game_abandon, mx, my);
+                draw_button(renderer, &btn_game_menu, mx, my);
+
+                // Message de statut temporaire
+                if (app.status_message[0] != '\0' && SDL_GetTicks() < app.status_message_timer) {
+                    draw_string_centered(renderer, app.status_message, GRID_CENTER_X, 30, 2, COLOR_HIGHLIGHT);
+                }
+
+                // Prévisualisation du survol (si tuile sélectionnée)
+                if (app.selected_tile_idx != -1) {
+                    int hover_c = (mx - grid_x) / cell_size;
+                    int hover_r = (my - grid_y) / cell_size;
+
+                    // Si la souris survole une case valide de la grille
+                    if (hover_c >= 0 && hover_c < app.state.cols && hover_r >= 0 && hover_r < app.state.rows) {
+                        Tile t = (app.state.player_turn == 1) ? app.state.player1_tiles[app.selected_tile_idx] : app.state.player2_tiles[app.selected_tile_idx];
+                        draw_placement_preview(renderer, &app.state, t, grid_x, grid_y, cell_size, 
+                                               hover_r, hover_c, app.align_char_r, app.align_char_c);
+                    }
+                }
+                break;
+
+            case SCREEN_GAMEOVER:
+                draw_string_centered(renderer, "PARTIE TERMINEE !", 480, 100, 4, COLOR_HIGHLIGHT);
+
+                if (app.state.mode == 1) {
+                    draw_string_centered(renderer, "Mode Solo", 480, 160, 2, COLOR_TEXT_MUTED);
+                    char score_str[64];
+                    sprintf(score_str, "Tuiles posees : %d", app.state.score1);
+                    draw_string_centered(renderer, score_str, 480, 220, 3, COLOR_P1);
+                } else {
+                    draw_string_centered(renderer, "Mode Duel (2 Joueurs)", 480, 160, 2, COLOR_TEXT_MUTED);
+
+                    // Recomptage final des scores
+                    int count1 = 0, count2 = 0;
+                    if (app.state.grid != NULL) {
+                        for (int r = 0; r < app.state.rows; r++) {
+                            for (int c = 0; c < app.state.cols; c++) {
+                                if (app.state.grid[r][c].type == CELL_CHAR) {
+                                    char l = app.state.grid[r][c].letter;
+                                    if (l == 'A' || l == 'B') count1++;
+                                    else if (l == 'X' || l == 'Y') count2++;
+                                }
+                            }
+                        }
+                    }
+
+                    char res_str1[64];
+                    sprintf(res_str1, "Joueur 1 (A/B) : %d lettres", count1);
+                    draw_string_centered(renderer, res_str1, 480, 220, 2, COLOR_P1);
+
+                    char res_str2[64];
+                    sprintf(res_str2, "Joueur 2 (X/Y) : %d lettres", count2);
+                    draw_string_centered(renderer, res_str2, 480, 260, 2, COLOR_P2);
+
+                    if (count1 > count2) {
+                        draw_string_centered(renderer, "VICTOIRE DU JOUEUR 1 !", 480, 340, 3, COLOR_P1);
+                    } else if (count2 > count1) {
+                        draw_string_centered(renderer, "VICTOIRE DU JOUEUR 2 !", 480, 340, 3, COLOR_P2);
+                    } else {
+                        draw_string_centered(renderer, "MATCH NUL !", 480, 340, 3, COLOR_ZERO);
+                    }
+                }
+
+                draw_button(renderer, &btn_over_menu, mx, my);
+                break;
         }
 
-        // Affichage des informations du tour
-        printf("\n\033[1;34m====================================================\033[0m\n");
-        printf("\033[1;32mTour %d\033[0m | ", state->turn + 1);
-        if (state->mode == 2) {
-            printf("\033[1;33mC'est au tour du Joueur %d\033[0m\n", state->player_turn);
+        SDL_RenderPresent(renderer);
+        SDL_Delay(10); // Limite le CPU à ~100 FPS
+    }
+
+    // Libération de la mémoire
+    free_grid(&app.state);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 0;
+}
+
+static void handle_menu_click(AppState *app, int mx, int my) {
+    if (is_button_clicked(&btn_menu_new, mx, my)) {
+        app->screen = SCREEN_SETUP;
+    } else if (is_button_clicked(&btn_menu_load, mx, my)) {
+        free_grid(&app->state);
+        if (load_game(&app->state, "savegame.csv")) {
+            app->screen = SCREEN_GAMEPLAY;
+            app->selected_tile_idx = -1;
+            set_status_message(app, "Partie chargee !");
         } else {
-            printf("\033[1;32mMode Solo\033[0m | Score : %d tuiles posées\n", state->score1);
+            set_status_message(app, "Echec du chargement !");
+            // Pas de partie trouvée, afficher le message
+            app->screen = SCREEN_MENU;
         }
-        printf("\033[1;34m====================================================\033[0m\n");
+    } else if (is_button_clicked(&btn_menu_rules, mx, my)) {
+        app->screen = SCREEN_RULES;
+    } else if (is_button_clicked(&btn_menu_quit, mx, my)) {
+        app->running = 0;
+    }
+}
 
-        print_grid(state);
-        print_tiles(state);
+static void handle_setup_click(AppState *app, int mx, int my) {
+    if (is_button_clicked(&btn_setup_mode1, mx, my)) {
+        app->setup_mode = 1;
+    } else if (is_button_clicked(&btn_setup_mode2, mx, my)) {
+        app->setup_mode = 2;
+    } else if (is_button_clicked(&btn_setup_diff1, mx, my)) {
+        app->setup_difficulty = 1;
+    } else if (is_button_clicked(&btn_setup_diff2, mx, my)) {
+        app->setup_difficulty = 2;
+    } else if (is_button_clicked(&btn_rows_minus, mx, my)) {
+        if (app->setup_rows > 3) app->setup_rows--;
+    } else if (is_button_clicked(&btn_rows_plus, mx, my)) {
+        if (app->setup_rows < 15) app->setup_rows++;
+    } else if (is_button_clicked(&btn_cols_minus, mx, my)) {
+        if (app->setup_cols > 6) app->setup_cols--;
+    } else if (is_button_clicked(&btn_cols_plus, mx, my)) {
+        if (app->setup_cols < 20) app->setup_cols++;
+    } else if (is_button_clicked(&btn_setup_back, mx, my)) {
+        app->screen = SCREEN_MENU;
+    } else if (is_button_clicked(&btn_setup_start, mx, my)) {
+        // Démarrage de la partie
+        free_grid(&app->state);
+        app->state.mode = app->setup_mode;
+        app->state.difficulty = app->setup_difficulty;
+        app->state.rows = app->setup_rows;
+        app->state.cols = app->setup_cols;
+        app->state.turn = 0;
+        app->state.score1 = 0;
+        app->state.score2 = 0;
+        app->state.player1_first_tile = 1;
+        app->state.player2_first_tile = 1;
+        app->state.player1_abandoned = 0;
+        app->state.player2_abandoned = 0;
 
-        printf("Actions possibles :\n");
-        printf("1. Poser une pièce\n");
-        printf("2. Abandonner la partie\n");
-        printf("3. Sauvegarder la partie\n");
-        printf("Votre choix : ");
+        initialize_grid(&app->state);
 
-        int action;
-        if (!read_int(&action)) {
-            printf("\033[1;31mSaisie incorrecte. Veuillez entrer 1, 2 ou 3.\033[0m\n");
-            continue;
+        for (int i = 0; i < 5; i++) {
+            app->state.player1_tiles[i] = generate_tile(app->state.difficulty, 1, app->state.mode);
+        }
+        if (app->state.mode == 2) {
+            for (int i = 0; i < 5; i++) {
+                app->state.player2_tiles[i] = generate_tile(app->state.difficulty, 2, app->state.mode);
+            }
+            app->state.player_turn = (rand() % 2) + 1;
+        } else {
+            app->state.player_turn = 1;
         }
 
-        if (action == 1) {
-            // Poser une pièce
-            printf("Choisissez la tuile à poser (1 à 5) : ");
-            int tile_choice;
-            if (!read_int(&tile_choice) || tile_choice < 1 || tile_choice > 5) {
-                printf("\033[1;31mNuméro de tuile invalide (choisir entre 1 et 5).\033[0m\n");
-                continue;
+        app->selected_tile_idx = -1;
+        app->screen = SCREEN_GAMEPLAY;
+    }
+}
+
+static void handle_gameplay_click(AppState *app, int mx, int my, int grid_x, int grid_y, int cell_size) {
+    // 1. Clic sur les boutons de contrôle
+    if (is_button_clicked(&btn_game_save, mx, my)) {
+        if (save_game(&app->state, "savegame.csv")) {
+            set_status_message(app, "Partie sauvegardee !");
+        } else {
+            set_status_message(app, "Erreur de sauvegarde !");
+        }
+        return;
+    }
+
+    if (is_button_clicked(&btn_game_abandon, mx, my)) {
+        if (app->state.mode == 1) {
+            app->state.player1_abandoned = 1;
+            app->screen = SCREEN_GAMEOVER;
+        } else {
+            if (app->state.player_turn == 1) {
+                app->state.player1_abandoned = 1;
+                set_status_message(app, "Joueur 1 declare forfait !");
+            } else {
+                app->state.player2_abandoned = 1;
+                set_status_message(app, "Joueur 2 declare forfait !");
+            }
+            app->selected_tile_idx = -1;
+            
+            // Passer le tour
+            app->state.player_turn = (app->state.player_turn == 1) ? 2 : 1;
+            if (app->state.player_turn == 1) {
+                app->state.turn++;
             }
 
-            Tile selected_tile = (state->player_turn == 1) ? state->player1_tiles[tile_choice - 1] : state->player2_tiles[tile_choice - 1];
-
-            // Recherche des caractères présents dans la tuile
-            char char_letters[2] = {0};
-            int char_rows[2] = {0};
-            int char_cols[2] = {0};
-            int char_count = 0;
-
-            for (int tr = 0; tr < 3; tr++) {
-                for (int tc = 0; tc < 3; tc++) {
-                    if (selected_tile.pattern[tr][tc].type == CELL_CHAR) {
-                        char_letters[char_count] = selected_tile.pattern[tr][tc].letter;
-                        char_rows[char_count] = tr;
-                        char_cols[char_count] = tc;
-                        char_count++;
-                    }
-                }
+            if (check_game_over(&app->state)) {
+                app->screen = SCREEN_GAMEOVER;
             }
+        }
+        return;
+    }
 
-            int selected_char_idx = 0;
-            if (char_count > 1) {
-                // Plus d'un caractère, demande à l'utilisateur lequel aligner
-                char target_letter = 0;
-                int match = 0;
-                do {
-                    printf("Votre tuile contient plusieurs caractères : ");
-                    for (int i = 0; i < char_count; i++) {
-                        printf("'%c' ", char_letters[i]);
-                    }
-                    printf("\nQuel caractère souhaitez-vous aligner sur le plateau ? : ");
-                    read_char(&target_letter);
+    if (is_button_clicked(&btn_game_menu, mx, my)) {
+        app->screen = SCREEN_MENU;
+        return;
+    }
 
-                    for (int i = 0; i < char_count; i++) {
-                        if (char_letters[i] == target_letter) {
-                            selected_char_idx = i;
-                            match = 1;
+    // 2. Clic sur le panneau des tuiles
+    const Tile *tiles = (app->state.player_turn == 1) ? app->state.player1_tiles : app->state.player2_tiles;
+    int panel_h = 3 * TILE_CELL_SIZE + 16;
+    int spacing = 15;
+
+    for (int t = 0; t < 5; t++) {
+        int tx = PANEL_X;
+        int ty = PANEL_TILES_Y + t * (panel_h + spacing);
+
+        // Détecter si clic sur cette tuile
+        if (mx >= tx && mx < tx + 3 * TILE_CELL_SIZE && my >= ty && my < ty + 3 * TILE_CELL_SIZE) {
+            int tr = (my - ty) / TILE_CELL_SIZE;
+            int tc = (mx - tx) / TILE_CELL_SIZE;
+
+            app->selected_tile_idx = t;
+            // Si le joueur clique sur un caractère spécifique de sa tuile, on l'aligne
+            if (tiles[t].pattern[tr][tc].type == CELL_CHAR) {
+                app->align_char_r = tr;
+                app->align_char_c = tc;
+            } else {
+                // Sinon on cherche par défaut la première lettre de la tuile
+                for (int r = 0; r < 3; r++) {
+                    for (int c = 0; c < 3; c++) {
+                        if (tiles[t].pattern[r][c].type == CELL_CHAR) {
+                            app->align_char_r = r;
+                            app->align_char_c = c;
                             break;
                         }
                     }
-                    if (!match) {
-                        printf("\033[1;31mLe caractère saisi ne fait pas partie de la tuile.\033[0m\n");
-                    }
-                } while (!match);
-            }
-
-            char align_char = char_letters[selected_char_idx];
-            printf("À quelle ligne et à quelle colonne souhaitez-vous placer le caractère '%c' sur la grille ? (ex: 2 4) : ", align_char);
-            int target_row, target_col;
-            if (scanf("%d %d", &target_row, &target_col) != 2) {
-                clear_input_buffer();
-                printf("\033[1;31mCoordonnées incorrectes. Retour au menu du tour.\033[0m\n");
-                continue;
-            }
-            clear_input_buffer();
-
-            // Calcul du décalage (offset)
-            int start_row = target_row - char_rows[selected_char_idx];
-            int start_col = target_col - char_cols[selected_char_idx];
-
-            if (place_tile(state, selected_tile, start_row, start_col, state->player_turn)) {
-                printf("\033[1;32mTuile posée avec succès !\033[0m\n");
-                
-                // Remplacement de la tuile consommée par une nouvelle
-                if (state->player_turn == 1) {
-                    state->player1_tiles[tile_choice - 1] = generate_tile(state->difficulty, 1, state->mode);
-                    if (state->mode == 1) {
-                        state->score1++; // En solo, le score est le nombre de tuiles posées
-                    }
-                } else {
-                    state->player2_tiles[tile_choice - 1] = generate_tile(state->difficulty, 2, state->mode);
-                }
-
-                // Changement de tour
-                if (state->mode == 2) {
-                    state->player_turn = (state->player_turn == 1) ? 2 : 1;
-                    if (state->player_turn == 1) {
-                        state->turn++;
-                    }
-                } else {
-                    state->turn++;
-                }
-            } else {
-                printf("\033[1;31mPlacement INVALIDE selon les règles de placement ! Retour au menu.\033[0m\n");
-            }
-        } else if (action == 2) {
-            // Abandonner
-            printf("Êtes-vous sûr de vouloir abandonner ? (o/n) : ");
-            char confirm;
-            read_char(&confirm);
-            if (confirm == 'o' || confirm == 'O' || confirm == 'y' || confirm == 'Y') {
-                if (state->mode == 1) {
-                    state->player1_abandoned = 1;
-                } else {
-                    if (state->player_turn == 1) {
-                        state->player1_abandoned = 1;
-                        printf("\033[1;33mLe Joueur 1 a déclaré forfait.\033[0m\n");
-                    } else {
-                        state->player2_abandoned = 1;
-                        printf("\033[1;33mLe Joueur 2 a déclaré forfait.\033[0m\n");
-                    }
-                    // Changement de joueur
-                    state->player_turn = (state->player_turn == 1) ? 2 : 1;
-                    if (state->player_turn == 1) {
-                        state->turn++;
-                    }
                 }
             }
-        } else if (action == 3) {
-            // Sauvegarder
-            if (save_game(state, "savegame.csv")) {
-                printf("\033[1;32mLa partie a été sauvegardée avec succès dans 'savegame.csv' !\033[0m\n");
-            } else {
-                printf("\033[1;31mErreur lors de la sauvegarde du fichier.\033[0m\n");
-            }
-        } else {
-            printf("\033[1;31mAction incorrecte.\033[0m\n");
+            return;
         }
     }
 
-    // Fin de la partie, calcul des résultats
-    printf("\n\033[1;31m====================================================\033[0m\n");
-    printf("\033[1;31m                  FIN DE LA PARTIE                  \033[0m\n");
-    printf("\033[1;31m====================================================\033[0m\n");
-    print_grid(state);
+    // 3. Clic sur la grille de jeu principale (pour poser la tuile sélectionnée)
+    if (app->selected_tile_idx != -1) {
+        int hover_c = (mx - grid_x) / cell_size;
+        int hover_r = (my - grid_y) / cell_size;
 
-    if (state->mode == 1) {
-        printf("\n\033[1;32mPartie terminée en mode Solo !\033[0m\n");
-        printf("Score final : \033[1;33m%d tuiles posées\033[0m en \033[1;33m%d tours\033[0m.\n", state->score1, state->turn);
-    } else {
-        printf("\n\033[1;32mPartie terminée en mode Duo !\033[0m\n");
-        
-        // Comptage des caractères de chaque joueur présents sur la grille
-        int count1 = 0;
-        int count2 = 0;
-        for (int r = 0; r < state->rows; r++) {
-            for (int c = 0; c < state->cols; c++) {
-                if (state->grid[r][c].type == CELL_CHAR) {
-                    char letter = state->grid[r][c].letter;
-                    if (letter == 'A' || letter == 'B') {
-                        count1++;
-                    } else if (letter == 'X' || letter == 'Y') {
-                        count2++;
+        if (hover_c >= 0 && hover_c < app->state.cols && hover_r >= 0 && hover_r < app->state.rows) {
+            Tile tile = tiles[app->selected_tile_idx];
+            int start_row = hover_r - app->align_char_r;
+            int start_col = hover_c - app->align_char_c;
+
+            if (place_tile(&app->state, tile, start_row, start_col, app->state.player_turn)) {
+                // Succès de pose
+                if (app->state.player_turn == 1) {
+                    app->state.player1_tiles[app->selected_tile_idx] = generate_tile(app->state.difficulty, 1, app->state.mode);
+                    if (app->state.mode == 1) {
+                        app->state.score1++;
                     }
+                } else {
+                    app->state.player2_tiles[app->selected_tile_idx] = generate_tile(app->state.difficulty, 2, app->state.mode);
                 }
+
+                app->selected_tile_idx = -1;
+
+                // Changement de tour
+                if (app->state.mode == 2) {
+                    app->state.player_turn = (app->state.player_turn == 1) ? 2 : 1;
+                    if (app->state.player_turn == 1) {
+                        app->state.turn++;
+                    }
+                } else {
+                    app->state.turn++;
+                }
+
+                // Vérification fin de partie
+                if (check_game_over(&app->state)) {
+                    app->screen = SCREEN_GAMEOVER;
+                }
+            } else {
+                set_status_message(app, "Placement invalide !");
             }
         }
+    }
+}
 
-        printf("Résultats :\n");
-        printf("- Joueur 1 (Caractères A/B) : \033[1;36m%d cellules\033[0m\n", count1);
-        printf("- Joueur 2 (Caractères X/Y) : \033[1;35m%d cellules\033[0m\n", count2);
-
-        if (count1 > count2) {
-            printf("\n\033[1;32mFélicitations au JOUEUR 1 qui remporte la partie !\033[0m\n");
-        } else if (count2 > count1) {
-            printf("\n\033[1;32mFélicitations au JOUEUR 2 qui remporte la partie !\033[0m\n");
-        } else {
-            printf("\n\033[1;33mMatch nul ! Les deux joueurs ont le même nombre de caractères.\033[0m\n");
-        }
+static void handle_gameover_click(AppState *app, int mx, int my) {
+    if (is_button_clicked(&btn_over_menu, mx, my)) {
+        app->screen = SCREEN_MENU;
     }
 }
