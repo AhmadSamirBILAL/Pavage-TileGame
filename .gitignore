@@ -1,0 +1,25 @@
+# Build and output directories
+build/
+cmake-build-debug/
+cmake-build-release/
+out/
+
+# IDE configurations
+.idea/
+.vscode/
+*.suo
+*.user
+*.userossc
+*.sln
+*.vcxproj
+*.filters
+
+# Compiled binaries
+*.exe
+*.o
+*.obj
+*.out
+*.app
+
+# Local save games
+savegame.csv
