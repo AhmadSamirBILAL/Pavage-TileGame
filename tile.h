@@ -4,34 +4,33 @@
 #include "types.h"
 
 /**
- * @brief Génère une tuile 3x3 aléatoire pour un joueur donné.
+ * @brief Generates a random 3x3 tile block based on game settings and player ID.
  * 
- * En mode Facile : 1 caractère, entre 1 et 3 chiffres.
- * En mode Difficile : 2 caractères, entre 2 et 4 chiffres.
+ * Easy Mode: 1 letter, between 1 and 3 numbers.
+ * Difficult Mode: 2 letters, between 2 and 4 numbers.
  * 
- * Pour le joueur 1 (ou mode 1 joueur) :
- * - Les chiffres sont positifs (+1 à +3).
- * - En mode 1J (mode == 1), les lettres sont aléatoires et distinctes.
- * - En mode 2J (mode == 2), les lettres sont 'A' (et 'B' en difficile).
+ * For Player 1 (or Solo mode):
+ * - Numbers are positive (+1 to +3).
+ * - In Solo mode (mode == 1), characters are random alphabetical letters.
+ * - In Duel mode (mode == 2), characters are 'A' (and also 'B' in difficult mode).
  * 
- * Pour le joueur 2 (mode 2 joueurs) :
- * - Les chiffres sont négatifs (-1 à -3).
- * - Les lettres sont 'X' (et 'Y' en difficile).
+ * For Player 2 (Duel mode):
+ * - Numbers are negative (-1 to -3).
+ * - Characters are 'X' (and also 'Y' in difficult mode).
  * 
- * @param difficulty 1 pour Facile, 2 pour Difficile
- * @param player 1 pour Joueur 1, 2 pour Joueur 2
- * @param mode 1 pour 1 Joueur, 2 pour 2 Joueurs
- * @return Tile La tuile générée
+ * @param difficulty 1 for Easy, 2 for Difficult
+ * @param player 1 for Player 1, 2 for Player 2
+ * @param mode 1 for Solo (1P), 2 for Duel (2P)
+ * @return Tile The generated tile structure
  */
 Tile generate_tile(int difficulty, int player, int mode);
 
 /**
- * @brief Affiche les 5 tuiles disponibles pour le joueur actif côte à côte.
+ * @brief Prints the 5 active player tiles side-by-side in console format (debug fallback).
  * 
- * L'affichage est en couleurs ANSI pour mettre en valeur les différents éléments
- * (Bleu/Cyan pour le Joueur 1, Rouge/Magenta pour le Joueur 2).
+ * Features ANSI colors matching player color themes (Cyan for P1, Magenta for P2).
  * 
- * @param state Pointeur vers l'état du jeu GameState
+ * @param state Pointer to the GameState structure
  */
 void print_tiles(const GameState *state);
 

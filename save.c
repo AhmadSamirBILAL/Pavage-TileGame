@@ -5,7 +5,7 @@
 #include <string.h>
 
 /**
- * @brief Parse une chaîne de caractères représentant une cellule et remplit la structure Cell.
+ * @brief Parses a string token representing a single cell and populates the Cell structure.
  */
 static void parse_cell(const char *token, Cell *cell) {
     if (token == NULL || token[0] == '\0' || (token[0] == '.' && token[1] == '\0')) {
@@ -29,12 +29,12 @@ int save_game(const GameState *state, const char *filename) {
         return 0;
     }
 
-    // Écriture des métadonnées sur la première ligne
+    // 1. Write metadata headers on the first line
     fprintf(file, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n",
             state->rows, state->cols, state->turn, state->mode, state->difficulty, state->player_turn,
             state->player1_first_tile, state->player2_first_tile, state->player1_abandoned, state->player2_abandoned);
 
-    // Écriture de la grille
+    // 2. Write board grid cells row by row
     for (int r = 0; r < state->rows; r++) {
         for (int c = 0; c < state->cols; c++) {
             Cell cell = state->grid[r][c];
@@ -52,7 +52,7 @@ int save_game(const GameState *state, const char *filename) {
         fprintf(file, "\n");
     }
 
-    // Écriture des 5 tuiles du Joueur 1 (une ligne par tuile, à plat)
+    // 3. Write Player 1's 5 active tiles (one line per tile, flattened 3x3)
     for (int i = 0; i < 5; i++) {
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 3; c++) {
@@ -72,7 +72,7 @@ int save_game(const GameState *state, const char *filename) {
         fprintf(file, "\n");
     }
 
-    // Écriture des 5 tuiles du Joueur 2 (une ligne par tuile, à plat)
+    // 4. Write Player 2's 5 active tiles (one line per tile, flattened 3x3)
     for (int i = 0; i < 5; i++) {
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 3; c++) {
@@ -104,7 +104,7 @@ int load_game(GameState *state, const char *filename) {
 
     char line[1024];
 
-    // 1. Lecture des métadonnées
+    // 1. Read metadata headers from the first line
     if (!fgets(line, sizeof(line), file)) {
         fclose(file);
         return 0;
@@ -116,10 +116,10 @@ int load_game(GameState *state, const char *filename) {
         return 0;
     }
 
-    // Allocation et initialisation de la grille
+    // Allocate memory and initialize the board grid
     initialize_grid(state);
 
-    // 2. Lecture de la grille
+    // 2. Read board grid cells
     for (int r = 0; r < state->rows; r++) {
         if (!fgets(line, sizeof(line), file)) {
             free_grid(state);
@@ -136,7 +136,7 @@ int load_game(GameState *state, const char *filename) {
         }
     }
 
-    // 3. Lecture des tuiles du Joueur 1
+    // 3. Read Player 1's active tiles
     for (int i = 0; i < 5; i++) {
         if (!fgets(line, sizeof(line), file)) {
             free_grid(state);
@@ -155,7 +155,7 @@ int load_game(GameState *state, const char *filename) {
         }
     }
 
-    // 4. Lecture des tuiles du Joueur 2
+    // 4. Read Player 2's active tiles
     for (int i = 0; i < 5; i++) {
         if (!fgets(line, sizeof(line), file)) {
             free_grid(state);

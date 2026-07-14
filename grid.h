@@ -4,55 +4,55 @@
 #include "types.h"
 
 /**
- * @brief Initialise la grille de jeu dynamiquement.
+ * @brief Dynamically allocates and initializes the board grid structure.
  * 
- * Alloue la mémoire pour un tableau 2D de cellules de taille rows x cols
- * et initialise toutes les cellules à CELL_EMPTY.
+ * Allocates memory for a 2D array of cells of size rows x cols
+ * and initializes all cell values to CELL_EMPTY.
  * 
- * @param state Pointeur vers l'état du jeu GameState
+ * @param state Pointer to the GameState structure
  */
 void initialize_grid(GameState *state);
 
 /**
- * @brief Affiche la grille de jeu dans la console.
+ * @brief Prints the game board grid in console output (retained for backward debug/terminal fallback).
  * 
- * L'affichage comprend :
- * - Un cadre dessiné avec des caractères de bordure Unicode (ex. ┌ ─ ┐ │ └ ┘)
- * - Des indices de lignes à gauche et de colonnes en bas pour faciliter la visée
- * - Des couleurs ANSI (Cyan pour Joueur 1/positifs, Magenta pour Joueur 2/négatifs, 
- *   Jaune pour la valeur 0, Gris pour le vide).
+ * The display includes:
+ * - A border drawn with Unicode box-drawing characters (e.g. ┌ ─ ┐ │ └ ┘)
+ * - Row and column index headers for navigation assistance
+ * - ANSI colors (Cyan for Player 1/positive values, Magenta for Player 2/negative values,
+ *   Yellow for 0, Gray for empty).
  * 
- * @param state Pointeur vers l'état du jeu GameState
+ * @param state Pointer to the GameState structure
  */
 void print_grid(const GameState *state);
 
 /**
- * @brief Vérifie si le placement d'une tuile à une coordonnée cible de coin supérieur gauche est valide.
+ * @brief Checks if placing a tile with its top-left corner at (start_row, start_col) is legal.
  * 
- * @param state Pointeur vers l'état du jeu
- * @param tile La tuile à poser
- * @param start_row Ligne supérieure gauche sur la grille
- * @param start_col Colonne supérieure gauche sur la grille
- * @param player Numéro du joueur qui pose (1 ou 2)
- * @return int 1 si le placement est valide, 0 sinon
+ * @param state Pointer to the game state
+ * @param tile The tile block to project
+ * @param start_row Bounding top-left row coordinate on grid
+ * @param start_col Bounding top-left column coordinate on grid
+ * @param player Player turn index making the placement (1 or 2)
+ * @return int 1 if placement is legal, 0 otherwise
  */
 int is_valid_placement(const GameState *state, Tile tile, int start_row, int start_col, int player);
 
 /**
- * @brief Tente de poser une tuile sur la grille si le coup est autorisé.
+ * @brief Places a tile on the board grid if the placement conforms to all constraints.
  * 
- * Si le placement est valide :
- * - Les caractères de la tuile remplacent les cellules de la grille.
- * - Les nombres de la tuile s'additionnent aux nombres existants sur la grille (ou s'écrivent si vide).
- * - Les parties qui dépassent de la grille sont ignorées.
- * - Le drapeau "premier coup" du joueur est désactivé.
+ * If valid:
+ * - Letters from the tile overwrite numbers on the grid.
+ * - Numbers from the tile add up to numbers on the grid.
+ * - Out-of-bounds cells of the tile are ignored.
+ * - The player's first tile flag is disabled.
  * 
- * @param state Pointeur vers l'état du jeu
- * @param tile La tuile à poser
- * @param start_row Ligne supérieure gauche sur la grille
- * @param start_col Colonne supérieure gauche sur la grille
- * @param player Numéro du joueur qui pose (1 ou 2)
- * @return int 1 si posé avec succès, 0 si placement invalide
+ * @param state Pointer to the game state
+ * @param tile The tile block to place
+ * @param start_row Bounding top-left row coordinate on grid
+ * @param start_col Bounding top-left column coordinate on grid
+ * @param player Player turn index making the placement (1 or 2)
+ * @return int 1 if placed successfully, 0 if placement was illegal
  */
 int place_tile(GameState *state, Tile tile, int start_row, int start_col, int player);
 

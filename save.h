@@ -4,33 +4,33 @@
 #include "types.h"
 
 /**
- * @brief Sauvegarde l'état actuel de la partie dans un fichier CSV.
+ * @brief Saves the current game state to a CSV file.
  * 
- * Écrit de manière lisible la taille de grille, les scores, le joueur courant,
- * la grille complète (cases séparées par des virgules) et les 5 tuiles de chaque joueur.
+ * Writes the grid size, current scores, turn counts, active player ID,
+ * full board grid cells, and active player tiles to a file.
  * 
- * @param state Pointeur vers l'état du jeu GameState
- * @param filename Nom du fichier de sauvegarde (ex: "savegame.csv")
- * @return int 1 si la sauvegarde a réussi, 0 sinon
+ * @param state Pointer to the GameState structure
+ * @param filename Save file target name/path (e.g. "savegame.csv")
+ * @return int 1 if save succeeded, 0 otherwise
  */
 int save_game(const GameState *state, const char *filename);
 
 /**
- * @brief Charge une partie sauvegardée depuis un fichier CSV.
+ * @brief Loads a saved game state from a CSV file.
  * 
- * Reconstruit la grille en allouant dynamiquement la mémoire nécessaire
- * et recharge toutes les données du jeu.
+ * Rebuilds the board grid by dynamically allocating memory,
+ * and recovers all game progress data.
  * 
- * @param state Pointeur vers l'état du jeu à remplir
- * @param filename Nom du fichier de sauvegarde
- * @return int 1 si le chargement a réussi, 0 sinon (fichier introuvable ou invalide)
+ * @param state Pointer to the GameState structure to populate
+ * @param filename Source save file name/path
+ * @return int 1 if load succeeded, 0 if file not found or malformed
  */
 int load_game(GameState *state, const char *filename);
 
 /**
- * @brief Libère la mémoire allouée dynamiquement pour la grille.
+ * @brief Deallocates memory dynamically allocated for the board grid.
  * 
- * @param state Pointeur vers l'état du jeu GameState
+ * @param state Pointer to the GameState structure
  */
 void free_grid(GameState *state);
 

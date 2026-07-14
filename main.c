@@ -2,6 +2,6 @@
 #include "game.h"
 
 int main(int argc, char *argv[]) {
-    // Lancement de l'application graphique SDL2
+    // Start the graphical SDL2 application
     return run_game_gui();
 }

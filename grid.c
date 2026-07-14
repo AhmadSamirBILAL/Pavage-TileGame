@@ -16,14 +16,14 @@ void initialize_grid(GameState *state) {
 
 void print_grid(const GameState *state) {
     printf("\n");
-    // Indices de colonnes
+    // Column header indices
     printf("     ");
     for (int c = 0; c < state->cols; c++) {
         printf("%2d  ", c);
     }
     printf("\n");
 
-    // Bordure supérieure
+    // Top border drawing
     printf("   ┌");
     for (int c = 0; c < state->cols; c++) {
         printf("───");
@@ -32,35 +32,35 @@ void print_grid(const GameState *state) {
     printf("┐\n");
 
     for (int r = 0; r < state->rows; r++) {
-        // Indice de ligne et bordure gauche
+        // Row indices and left border drawing
         printf("%2d │", r);
         for (int c = 0; c < state->cols; c++) {
             Cell cell = state->grid[r][c];
             if (cell.type == CELL_EMPTY) {
-                printf("\033[90m . \033[0m"); // Point gris
+                printf("\033[90m . \033[0m"); // Gray dot
             } else if (cell.type == CELL_CHAR) {
-                // Coloration en fonction du caractère
+                // Colorize depending on character identity
                 if (cell.letter == 'A' || cell.letter == 'B') {
-                    printf("\033[1;36m %c \033[0m", cell.letter); // Cyan Gras
+                    printf("\033[1;36m %c \033[0m", cell.letter); // Bold Cyan
                 } else if (cell.letter == 'X' || cell.letter == 'Y') {
-                    printf("\033[1;35m %c \033[0m", cell.letter); // Magenta Gras
+                    printf("\033[1;35m %c \033[0m", cell.letter); // Bold Magenta
                 } else {
-                    printf("\033[1m %c \033[0m", cell.letter); // Par défaut Gras
+                    printf("\033[1m %c \033[0m", cell.letter); // Default Bold
                 }
             } else if (cell.type == CELL_NUMBER) {
                 if (cell.value > 0) {
                     printf("\033[36m %d \033[0m", cell.value); // Cyan
                 } else if (cell.value < 0) {
-                    printf("\033[35m%d \033[0m", cell.value); // Magenta (pas d'espace avant car le signe '-' occupe la place)
+                    printf("\033[35m%d \033[0m", cell.value); // Magenta (no leading space because '-' takes room)
                 } else {
-                    printf("\033[1;33m 0 \033[0m"); // Jaune Gras pour la valeur 0
+                    printf("\033[1;33m 0 \033[0m"); // Bold Yellow for 0
                 }
             }
             if (c < state->cols - 1) printf("│");
         }
         printf("│\n");
 
-        // Bordures intermédiaires
+        // Intermediate horizontal borders drawing
         if (r < state->rows - 1) {
             printf("   ├");
             for (int c = 0; c < state->cols; c++) {
@@ -71,7 +71,7 @@ void print_grid(const GameState *state) {
         }
     }
 
-    // Bordure inférieure
+    // Bottom border drawing
     printf("   └");
     for (int c = 0; c < state->cols; c++) {
         printf("───");
@@ -84,9 +84,8 @@ void print_grid(const GameState *state) {
 int is_valid_placement(const GameState *state, Tile tile, int start_row, int start_col, int player) {
     int first_tile = (player == 1) ? state->player1_first_tile : state->player2_first_tile;
     
-    // Si ce n'est pas le premier tour, on doit aussi s'assurer qu'au moins un caractère de la tuile est posé
-    // (cela est garanti par le fait que tous les caractères doivent atterrir sur des cases numéros,
-    // et que chaque tuile contient au moins un caractère).
+    // If not the first turn, we must also ensure that at least one character from the tile is placed.
+    // (This is guaranteed by the rule that letters must land on numbers, and every tile contains letters).
     
     for (int r = 0; r < 3; r++) {
         for (int c = 0; c < 3; c++) {
@@ -100,7 +99,7 @@ int is_valid_placement(const GameState *state, Tile tile, int start_row, int sta
             int is_inside = (grid_row >= 0 && grid_row < state->rows && grid_col >= 0 && grid_col < state->cols);
 
             if (tile_cell.type == CELL_CHAR) {
-                // Les caractères de la tuile DOIVENT se trouver dans les limites de la grille
+                // Letter cells from tiles MUST be strictly within grid boundaries
                 if (!is_inside) {
                     return 0;
                 }
@@ -108,26 +107,26 @@ int is_valid_placement(const GameState *state, Tile tile, int start_row, int sta
                 Cell grid_cell = state->grid[grid_row][grid_col];
 
                 if (first_tile) {
-                    // Pour la première tuile de chaque joueur : placement libre (dans les limites)
-                    // Mais on évite d'écraser un caractère déjà posé (par exemple de l'autre joueur en 2J)
+                    // For the player's first tile: free placement inside grid limits
+                    // Avoid overwriting letters that are already placed (e.g. from the opponent in Duel mode)
                     if (grid_cell.type == CELL_CHAR) {
                         return 0;
                     }
                 } else {
-                    // Pour les suivantes : le caractère doit obligatoirement être posé sur un numéro
+                    // For subsequent turns: letters must land strictly on numbered cells
                     if (grid_cell.type != CELL_NUMBER) {
                         return 0;
                     }
-                    // En mode 2 joueurs, interdiction de poser un caractère sur un 0
+                    // In 2-Player (Duel) mode, letters cannot land on a blocked zero cell
                     if (state->mode == 2 && grid_cell.value == 0) {
                         return 0;
                     }
                 }
             } else if (tile_cell.type == CELL_NUMBER) {
-                // Les numéros de la tuile peuvent déborder (dans ce cas, ils sont ignorés)
+                // Number cells from tiles can overflow the grid boundaries (in which case, they are ignored)
                 if (is_inside) {
                     Cell grid_cell = state->grid[grid_row][grid_col];
-                    // Un numéro de la tuile ne peut pas être superposé sur un caractère
+                    // A number from a tile cannot overlap a placed letter
                     if (grid_cell.type == CELL_CHAR) {
                         return 0;
                     }
@@ -156,12 +155,12 @@ int place_tile(GameState *state, Tile tile, int start_row, int start_col, int pl
 
             if (is_inside) {
                 if (tile_cell.type == CELL_CHAR) {
-                    // Le caractère remplace la cellule
+                    // Letter replaces the board cell entirely
                     state->grid[grid_row][grid_col].type = CELL_CHAR;
                     state->grid[grid_row][grid_col].letter = tile_cell.letter;
                     state->grid[grid_row][grid_col].value = 0;
                 } else if (tile_cell.type == CELL_NUMBER) {
-                    // Les chiffres s'additionnent entre eux
+                    // Numeric values add up
                     if (state->grid[grid_row][grid_col].type == CELL_EMPTY) {
                         state->grid[grid_row][grid_col].type = CELL_NUMBER;
                         state->grid[grid_row][grid_col].value = tile_cell.value;
@@ -173,7 +172,7 @@ int place_tile(GameState *state, Tile tile, int start_row, int start_col, int pl
         }
     }
 
-    // Le joueur a réussi à poser sa première tuile
+    // Mark the player's first tile placement as complete
     if (player == 1) {
         state->player1_first_tile = 0;
     } else {

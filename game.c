@@ -181,7 +181,7 @@ int run_game_gui() {
         switch (app.screen) {
             case SCREEN_MENU:
                 draw_string_centered(renderer, "PAVAGE - THE TILE GAME", 480, 100, 3, COLOR_HIGHLIGHT);
-                draw_string_centered(renderer, "UTBM IF2B Project Portfolio", 480, 140, 2, COLOR_TEXT_MUTED);
+                draw_string_centered(renderer, "UTBM IF2B Project", 480, 140, 2, COLOR_TEXT_MUTED);
                 draw_button(renderer, &btn_menu_new, mx, my);
                 draw_button(renderer, &btn_menu_load, mx, my);
                 draw_button(renderer, &btn_menu_rules, mx, my);
