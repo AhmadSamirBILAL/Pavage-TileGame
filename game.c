@@ -28,9 +28,9 @@ static Button btn_setup_back = {380, 510, 200, 45, "Back", {51, 65, 85, 255}, {2
 
 static Button btn_rules_back = {380, 550, 200, 45, "Back", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
 
-static Button btn_game_save = {710, 485, 200, 35, "Save Game", {51, 65, 85, 255}, {34, 197, 94, 255}, {248, 250, 252, 255}, 0};
-static Button btn_game_abandon = {710, 530, 200, 35, "Forfeit", {51, 65, 85, 255}, {239, 68, 68, 255}, {248, 250, 252, 255}, 0};
-static Button btn_game_menu = {710, 575, 200, 35, "Main Menu", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
+static Button btn_game_save = {720, 435, 200, 35, "Save Game", {51, 65, 85, 255}, {34, 197, 94, 255}, {248, 250, 252, 255}, 0};
+static Button btn_game_abandon = {720, 485, 200, 35, "Forfeit", {51, 65, 85, 255}, {239, 68, 68, 255}, {248, 250, 252, 255}, 0};
+static Button btn_game_menu = {720, 535, 200, 35, "Main Menu", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
 
 static Button btn_over_menu = {380, 450, 200, 50, "Main Menu", {51, 65, 85, 255}, {6, 182, 212, 255}, {248, 250, 252, 255}, 0};
 
@@ -47,7 +47,7 @@ static const int GRID_CENTER_X = 350;
 static const int GRID_CENTER_Y = 330;
 static const int PANEL_X = 750;
 static const int PANEL_TILES_Y = 145; // Shifted down from 60 to 145 to prevent overlap
-static const int TILE_CELL_SIZE = 18;
+static const int TILE_CELL_SIZE = 24;
 
 // Helper declarations
 static void set_status_message(AppState *app, const char *msg);
@@ -438,12 +438,12 @@ static void handle_gameplay_click(AppState *app, int mx, int my, int grid_x, int
     }
 
     const Tile *tiles = (app->state.player_turn == 1) ? app->state.player1_tiles : app->state.player2_tiles;
-    int panel_h = 3 * TILE_CELL_SIZE + 16;
-    int spacing = 10;
 
     for (int t = 0; t < 5; t++) {
-        int tx = PANEL_X;
-        int ty = PANEL_TILES_Y + t * (panel_h + spacing);
+        int col = t % 2;
+        int row = t / 2;
+        int tx = 734 + col * 106;
+        int ty = 125 + row * 105;
 
         if (mx >= tx && mx < tx + 3 * TILE_CELL_SIZE && my >= ty && my < ty + 3 * TILE_CELL_SIZE) {
             int tr = (my - ty) / TILE_CELL_SIZE;
